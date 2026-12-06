@@ -65,7 +65,14 @@
   .empty { color:var(--muted); font-size:14px; text-align:center; padding:8px; }
   .how { color:#cbb9bc; font-size:13px; padding:0 6px; } .how b { color:#fff; }
   .footer-actions { display:flex; justify-content:center; gap:10px; margin-top:10px; }
-  .footer-actions button { background:transparent; color:#cbb9bc; border:1px solid #4b3a3e; }
+  .footer-actions button { background:transparent; color:#cbb9bc; border:1px solid #4b3a3e; padding:10px 22px; }
+  .modal { position:fixed; inset:0; background:rgba(0,0,0,.65); display:none; align-items:center; justify-content:center; padding:20px; z-index:10; }
+  .modal.open { display:flex; }
+  .modal .box { background:var(--card); border-radius:14px; padding:20px; max-width:340px; width:100%; text-align:center; }
+  .modal h3 { margin:0 0 8px; color:var(--wine); font:800 22px/1.2 Georgia,serif; }
+  .modal p { margin:0 0 18px; color:var(--muted); font-size:15px; }
+  .modal .btns { display:flex; gap:10px; }
+  .modal .btns button { flex:1; padding:12px; }
 </style>
 </head>
 <body>
@@ -112,8 +119,17 @@
     <span id="howFirst"></span>, the last by <span id="howLast"></span>, and each wine in between changes by
     <span id="howStep"></span>. With several tasters, each wine's adjusted totals are averaged.</p>
   <div class="footer-actions">
-    <button type="button" id="clearScores">Clear scores</button>
-    <button type="button" id="resetAll">Start over</button>
+    <button type="button" id="resetAll">Reset</button>
+  </div>
+  <div class="modal" id="confirm" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="box">
+      <h3 id="confirmTitle">Reset everything?</h3>
+      <p>This erases every score and taster. You can't undo it.</p>
+      <div class="btns">
+        <button type="button" class="ghost" id="confirmNo">Cancel</button>
+        <button type="button" id="confirmYes">Yes, reset</button>
+      </div>
+    </div>
   </div>
 </main>
 
@@ -121,7 +137,7 @@
 (() => {
   const DEFAULT_FIRST = 1.25, DEFAULT_LAST = 0.75;
   const CATS = ['smell', 'color', 'taste', 'body'];
-  const LABELS = { 1: 'Uh, No!', 2: 'Meh', 3: 'Pretty Good', 4: 'Perfect', 5: 'Give me the Bottle' };
+  const LABELS = { 1: 'Uh, No!', 2: 'Meh', 3: 'Pretty Good', 4: 'Perfect', 5: 'Pass me the bottle before Marley drinks it all' };
   const KEY = 'wine-tasting-v2';
   const $ = id => document.getElementById(id);
 
@@ -265,17 +281,12 @@
   $('swapMult').onclick = () => { [s.first, s.last] = [s.last, s.first]; save(); renderAll(); };
   $('resetMult').onclick = () => { s.first = DEFAULT_FIRST; s.last = DEFAULT_LAST; save(); renderAll(); };
 
-  // Two-tap confirm for destructive buttons.
-  function armed(btn, label, action) {
-    const orig = btn.textContent;
-    btn.onclick = () => {
-      if (btn.dataset.armed) { action(); btn.textContent = orig; delete btn.dataset.armed; return; }
-      btn.dataset.armed = 1; btn.textContent = label;
-      setTimeout(() => { btn.textContent = orig; delete btn.dataset.armed; }, 3000);
-    };
-  }
-  armed($('clearScores'), 'Tap again to clear', () => { s.tasters.forEach(t => t.scores = {}); save(); renderAll(); });
-  armed($('resetAll'), 'Tap again to reset', () => { s = fresh(); save(); renderAll(); });
+  // Reset asks for confirmation in a pop-up so nobody wipes the scores by accident.
+  const modal = $('confirm');
+  $('resetAll').onclick = () => modal.classList.add('open');
+  $('confirmNo').onclick = () => modal.classList.remove('open');
+  modal.onclick = e => { if (e.target === modal) modal.classList.remove('open'); };
+  $('confirmYes').onclick = () => { s = fresh(); save(); renderAll(); modal.classList.remove('open'); };
 
   renderAll();
 })();
