@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1b1416">
+<title>Wine Tasting Scorer</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍷</text></svg>">
+<style>
+  :root { --bg:#1b1416; --card:#fbf7f4; --ink:#241c1e; --muted:#7b6d70; --wine:#8e1b2c; --line:#e4d9d4; --gold:#c99a2e; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink);
+    font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    padding:max(16px,env(safe-area-inset-top)) 8px 48px; }
+  main { max-width:640px; margin:0 auto; }
+  h1 { color:#fff; text-align:center; margin:8px 0 4px; font:800 30px/1.1 Georgia,serif;
+    letter-spacing:.04em; text-transform:uppercase; text-shadow:2px 2px 0 var(--wine); }
+  .tag { color:#cbb9bc; text-align:center; margin:0 0 16px; font-size:14px; }
+  section { background:var(--card); border-radius:14px; padding:14px 10px; margin-bottom:14px; }
+  h2 { margin:0 4px 10px; font-size:16px; color:var(--wine); text-transform:uppercase; letter-spacing:.05em; }
+  .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:0 4px; }
+  label { font-size:14px; color:var(--muted); }
+  input, select { font:inherit; }
+  input[type=number], input[type=text] { padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:#fff; }
+  input[type=number] { width:84px; }
+  button { font:inherit; border:0; border-radius:8px; padding:8px 14px; cursor:pointer; background:var(--wine); color:#fff; font-weight:600; }
+  button.ghost { background:transparent; color:var(--wine); border:1px solid var(--wine); }
+  button.small { padding:4px 10px; font-size:14px; }
+  .stepper { display:inline-flex; align-items:center; gap:6px; }
+  .stepper button { width:42px; height:42px; padding:0; font-size:22px; }
+  .stepper output { min-width:36px; text-align:center; font-size:24px; font-weight:700; }
+  details { margin:10px 4px 0; }
+  details summary { cursor:pointer; color:var(--muted); font-size:14px; }
+  .help { font-size:13px; color:var(--muted); margin:8px 4px 0; }
+
+  .tasters { display:flex; gap:6px; flex-wrap:wrap; margin:0 4px 12px; }
+  .chip { background:#efe6e2; color:var(--ink); border-radius:999px; padding:6px 12px; font-weight:600; }
+  .chip.on { background:var(--wine); color:#fff; }
+  .chip.add { background:transparent; border:1px dashed var(--muted); color:var(--muted); }
+
+  table { width:100%; border-collapse:collapse; }
+  th, td { padding:6px 2px; border-bottom:1px solid var(--line); text-align:center; vertical-align:middle; }
+  th { font-size:11px; text-transform:uppercase; letter-spacing:.03em; color:var(--muted); font-weight:700; }
+  .card th { background:var(--wine); color:#fff; padding:8px 2px; }
+  .card th:first-child { border-radius:8px 0 0 0; } .card th:last-child { border-radius:0 8px 0 0; }
+  .wnum { font-weight:800; color:var(--wine); font-size:18px; }
+  .card select { width:100%; max-width:56px; height:40px; text-align:center; text-align-last:center;
+    border:1px solid var(--line); border-radius:8px; background:#fff; font-size:17px; font-weight:600; color:var(--ink);
+    -webkit-appearance:none; appearance:none; padding:0; }
+  .card select.set { border-color:var(--wine); background:#fbeef0; }
+  .tot { font-weight:800; font-size:18px; font-variant-numeric:tabular-nums; }
+  .tot small { display:block; font-weight:500; font-size:11px; color:var(--muted); white-space:nowrap; }
+  .tot small b { color:var(--wine); }
+
+  .winner { text-align:center; padding:14px; border-radius:12px; margin-bottom:12px;
+    background:linear-gradient(135deg,var(--wine),#4a0d18); color:#fff; }
+  .winner .label { font-size:13px; text-transform:uppercase; letter-spacing:.1em; opacity:.8; }
+  .winner .name { font:800 28px/1.2 Georgia,serif; margin:4px 0; }
+  .winner .sub { font-size:14px; opacity:.85; }
+  .res td, .res th { text-align:right; font-variant-numeric:tabular-nums; padding:8px 4px; }
+  .res td:nth-child(-n+2), .res th:nth-child(-n+2) { text-align:left; }
+  tr.top td { background:#fbf1dc; }
+  .rank { font-weight:800; color:var(--gold); }
+  .bump { font-size:12px; } .bump.up { color:#2d7a3a; } .bump.down { color:var(--wine); }
+  .empty { color:var(--muted); font-size:14px; text-align:center; padding:8px; }
+  .how { color:#cbb9bc; font-size:13px; padding:0 6px; } .how b { color:#fff; }
+  .guide ol { list-style:none; margin:0 4px; padding:0; display:grid; gap:6px; }
+  .guide li { display:flex; align-items:center; gap:10px; font-weight:600; }
+  .guide li b { display:inline-grid; place-items:center; width:30px; height:30px; border-radius:50%; background:var(--wine); color:#fff; }
+  .footer-actions { display:flex; justify-content:center; gap:10px; margin-top:10px; }
+  .footer-actions button { background:transparent; color:#cbb9bc; border:1px solid #4b3a3e; }
+</style>
+</head>
+<body>
+<main>
+  <h1>🍷 Wine Tasting</h1>
+  <p class="tag">Score each wine in the order you taste it. Each total gets a multiplier based on its place in line.</p>
+
+  <section>
+    <h2>1 · How many wines?</h2>
+    <div class="row">
+      <div class="stepper">
+        <button type="button" id="minus" aria-label="Fewer wines">−</button>
+        <output id="count">7</output>
+        <button type="button" id="plus" aria-label="More wines">+</button>
+      </div>
+      <span class="help" style="margin:0">First wine × <span id="mFirst"></span>, last × <span id="mLast"></span>, evenly spaced in between.</span>
+    </div>
+    <details>
+      <summary>Change the multipliers</summary>
+      <div class="row" style="margin:8px 0 0">
+        <label>First <input type="number" id="first" step="0.01" min="0"></label>
+        <label>Last <input type="number" id="last" step="0.01" min="0"></label>
+        <button type="button" class="ghost small" id="swapMult">Swap</button>
+        <button type="button" class="ghost small" id="resetMult">Reset</button>
+      </div>
+    </details>
+  </section>
+
+  <section>
+    <h2>2 · Tasting notes</h2>
+    <div class="tasters" id="tasters"></div>
+    <table class="card">
+      <thead><tr><th>#</th><th>Smell</th><th>Color</th><th>Taste</th><th>Body</th><th>Total</th></tr></thead>
+      <tbody id="scoreBody"></tbody>
+    </table>
+    <p class="help">Total = Smell + Color + Taste + Body (4–20), then × the wine's multiplier. See the scoring guide below.</p>
+  </section>
+
+  <section>
+    <h2>3 · Winner</h2>
+    <div id="results"></div>
+  </section>
+
+  <section class="guide">
+    <h2>ⓘ Scoring guide</h2>
+    <ol>
+      <li><b>1</b> Uh, No!</li>
+      <li><b>2</b> Meh</li>
+      <li><b>3</b> Pretty Good</li>
+      <li><b>4</b> Perfect</li>
+      <li><b>5</b> Give me the Bottle</li>
+    </ol>
+  </section>
+
+  <p class="how"><b>How the math works:</b> with <span id="howN"></span> wines, wine #1's total is multiplied by
+    <span id="howFirst"></span>, the last by <span id="howLast"></span>, and each wine in between steps up by
+    <span id="howStep"></span>. With several tasters, each wine's adjusted totals are averaged.</p>
+  <div class="footer-actions">
+    <button type="button" id="clearScores">Clear scores</button>
+    <button type="button" id="resetAll">Start over</button>
+  </div>
+</main>
+
+<script>
+(() => {
+  const DEFAULT_FIRST = 0.75, DEFAULT_LAST = 1.25;
+  const CATS = ['smell', 'color', 'taste', 'body'];
+  const KEY = 'wine-tasting-v2';
+  const $ = id => document.getElementById(id);
+
+  const fresh = () => ({ count: 7, first: DEFAULT_FIRST, last: DEFAULT_LAST,
+    tasters: [{ name: 'Me', scores: {} }], active: 0 });
+  let s;
+  try { s = Object.assign(fresh(), JSON.parse(localStorage.getItem(KEY)) || {}); } catch { s = fresh(); }
+  const save = () => localStorage.setItem(KEY, JSON.stringify(s));
+
+  // Multiplier for wine i (0-based) of n: linear interpolation from first to last.
+  const mult = (i, n = s.count) => n <= 1 ? 1 : s.first + (s.last - s.first) * i / (n - 1);
+  const fmt = (x, d = 2) => (Math.round(x * 10 ** d) / 10 ** d).toFixed(d);
+  // A wine's total for one taster: sum of whichever categories are filled in (null if none).
+  const total = (t, i) => {
+    const w = t.scores[i] || {};
+    const vals = CATS.map(c => w[c]).filter(Boolean);
+    return vals.length ? vals.reduce((a, b) => a + b, 0) : null;
+  };
+
+  function renderSetup() {
+    $('count').textContent = s.count;
+    $('first').value = s.first; $('last').value = s.last;
+    $('mFirst').textContent = s.first; $('mLast').textContent = s.last;
+    $('howN').textContent = s.count; $('howFirst').textContent = s.first; $('howLast').textContent = s.last;
+    $('howStep').textContent = s.count > 1 ? fmt((s.last - s.first) / (s.count - 1), 3) : '—';
+  }
+
+  function chip(text, cls, onclick) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'chip ' + cls; b.textContent = text; b.onclick = onclick;
+    return b;
+  }
+  function renderTasters() {
+    const el = $('tasters'); el.innerHTML = '';
+    s.tasters.forEach((t, i) => el.appendChild(chip(t.name, i === s.active ? 'on' : '', () => { s.active = i; save(); renderAll(); })));
+    el.appendChild(chip('+ Taster', 'add', () => editName('', v => { s.tasters.push({ name: v, scores: {} }); s.active = s.tasters.length - 1; })));
+    el.appendChild(chip('Rename', 'add', () => editName(s.tasters[s.active].name, v => { s.tasters[s.active].name = v; }, s.tasters.length > 1)));
+  }
+  // Inline name editor (no prompt()/confirm() dialogs).
+  function editName(initial, onDone, allowRemove) {
+    const el = $('tasters'); el.innerHTML = '';
+    const inp = document.createElement('input');
+    inp.type = 'text'; inp.value = initial; inp.placeholder = 'Taster name'; inp.style.flex = '1'; inp.style.minWidth = '120px';
+    const done = () => { const v = inp.value.trim(); if (v) { onDone(v); save(); } renderAll(); };
+    const ok = document.createElement('button'); ok.type = 'button'; ok.className = 'small'; ok.textContent = 'Save'; ok.onclick = done;
+    const no = document.createElement('button'); no.type = 'button'; no.className = 'ghost small'; no.textContent = 'Cancel'; no.onclick = renderAll;
+    inp.onkeydown = e => { if (e.key === 'Enter') done(); if (e.key === 'Escape') renderAll(); };
+    el.append(inp, ok, no);
+    if (allowRemove) {
+      const rm = document.createElement('button'); rm.type = 'button'; rm.className = 'ghost small';
+      rm.textContent = 'Remove ' + s.tasters[s.active].name;
+      rm.onclick = () => { s.tasters.splice(s.active, 1); s.active = Math.max(0, s.active - 1); save(); renderAll(); };
+      el.appendChild(rm);
+    }
+    inp.focus(); inp.select();
+  }
+
+  function totalCell(t, i) {
+    const tot = total(t, i);
+    if (tot === null) return '<span style="color:var(--muted)">–</span>';
+    return `${tot}<small>×${fmt(mult(i))} = <b>${fmt(tot * mult(i), 1)}</b></small>`;
+  }
+  function renderScores() {
+    const body = $('scoreBody'); body.innerHTML = '';
+    const t = s.tasters[s.active];
+    for (let i = 0; i < s.count; i++) {
+      const w = t.scores[i] || {};
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td class="wnum">${i + 1}</td>` +
+        CATS.map(c => `<td><select data-c="${c}" class="${w[c] ? 'set' : ''}" aria-label="Wine ${i + 1} ${c}">
+          <option value=""></option>${[1,2,3,4,5].map(v => `<option${w[c] === v ? ' selected' : ''}>${v}</option>`).join('')}
+        </select></td>`).join('') +
+        `<td class="tot">${totalCell(t, i)}</td>`;
+      tr.querySelectorAll('select').forEach(sel => sel.onchange = () => {
+        const cur = t.scores[i] || (t.scores[i] = {});
+        if (sel.value) cur[sel.dataset.c] = +sel.value; else delete cur[sel.dataset.c];
+        sel.classList.toggle('set', !!sel.value);
+        tr.querySelector('.tot').innerHTML = totalCell(t, i);
+        save(); renderResults();
+      });
+      body.appendChild(tr);
+    }
+  }
+
+  function renderResults() {
+    const rows = [];
+    for (let i = 0; i < s.count; i++) {
+      const tots = s.tasters.map(t => total(t, i)).filter(v => v !== null);
+      if (!tots.length) continue;
+      const avg = tots.reduce((a, b) => a + b, 0) / tots.length;
+      rows.push({ i, n: tots.length, avg, adj: avg * mult(i) });
+    }
+    const el = $('results');
+    if (!rows.length) { el.innerHTML = '<div class="empty">Score some wines to see the winner.</div>'; return; }
+
+    const rawOrder = [...rows].sort((a, b) => b.avg - a.avg).map(r => r.i);
+    rows.sort((a, b) => b.adj - a.adj || a.i - b.i);
+    const best = rows[0].adj, same = (a, b) => Math.abs(a - b) < 1e-9;
+    const winners = rows.filter(r => same(r.adj, best));
+    const multi = s.tasters.length > 1;
+
+    let html = `<div class="winner"><div class="label">${winners.length > 1 ? "It's a tie!" : 'Winner is'}</div>
+      <div class="name">${winners.map(w => 'Wine #' + (w.i + 1)).join(' &amp; ')}</div>
+      <div class="sub">Adjusted score ${fmt(best)}</div></div>
+      <table class="res"><thead><tr><th></th><th>Wine</th><th>${multi ? 'Avg total' : 'Total'}</th><th>×</th><th>Adjusted</th></tr></thead><tbody>`;
+    let place = 0, prev = null;
+    rows.forEach((r, k) => {
+      if (prev === null || !same(r.adj, prev)) place = k + 1;
+      prev = r.adj;
+      const moved = rawOrder.indexOf(r.i) - k;
+      const bump = moved > 0 ? ` <span class="bump up">▲${moved}</span>` : moved < 0 ? ` <span class="bump down">▼${-moved}</span>` : '';
+      html += `<tr class="${place === 1 ? 'top' : ''}"><td class="rank">${place}</td>
+        <td>#${r.i + 1}${bump}${multi ? `<div class="help" style="margin:0">${r.n}/${s.tasters.length} tasters</div>` : ''}</td>
+        <td>${fmt(r.avg, multi ? 1 : 0)}</td><td>${fmt(mult(r.i))}</td><td><b>${fmt(r.adj)}</b></td></tr>`;
+    });
+    el.innerHTML = html + '</tbody></table><p class="help">▲▼ = places moved vs. ranking by plain totals.</p>';
+  }
+
+  function renderAll() { renderSetup(); renderTasters(); renderScores(); renderResults(); }
+
+  const setCount = n => { s.count = Math.max(1, Math.min(30, n)); save(); renderAll(); };
+  $('minus').onclick = () => setCount(s.count - 1);
+  $('plus').onclick = () => setCount(s.count + 1);
+  const setMult = () => {
+    const f = parseFloat($('first').value), l = parseFloat($('last').value);
+    if (!isNaN(f)) s.first = f;
+    if (!isNaN(l)) s.last = l;
+    save(); renderAll();
+  };
+  $('first').onchange = setMult; $('last').onchange = setMult;
+  $('swapMult').onclick = () => { [s.first, s.last] = [s.last, s.first]; save(); renderAll(); };
+  $('resetMult').onclick = () => { s.first = DEFAULT_FIRST; s.last = DEFAULT_LAST; save(); renderAll(); };
+
+  // Two-tap confirm for destructive buttons.
+  function armed(btn, label, action) {
+    const orig = btn.textContent;
+    btn.onclick = () => {
+      if (btn.dataset.armed) { action(); btn.textContent = orig; delete btn.dataset.armed; return; }
+      btn.dataset.armed = 1; btn.textContent = label;
+      setTimeout(() => { btn.textContent = orig; delete btn.dataset.armed; }, 3000);
+    };
+  }
+  armed($('clearScores'), 'Tap again to clear', () => { s.tasters.forEach(t => t.scores = {}); save(); renderAll(); });
+  armed($('resetAll'), 'Tap again to reset', () => { s = fresh(); save(); renderAll(); });
+
+  renderAll();
+})();
+</script>
+</body>
+</html>
