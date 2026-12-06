@@ -64,9 +64,6 @@
   .bump { font-size:12px; } .bump.up { color:#2d7a3a; } .bump.down { color:var(--wine); }
   .empty { color:var(--muted); font-size:14px; text-align:center; padding:8px; }
   .how { color:#cbb9bc; font-size:13px; padding:0 6px; } .how b { color:#fff; }
-  .guide ol { list-style:none; margin:0 4px; padding:0; display:grid; gap:6px; }
-  .guide li { display:flex; align-items:center; gap:10px; font-weight:600; }
-  .guide li b { display:inline-grid; place-items:center; width:30px; height:30px; border-radius:50%; background:var(--wine); color:#fff; }
   .footer-actions { display:flex; justify-content:center; gap:10px; margin-top:10px; }
   .footer-actions button { background:transparent; color:#cbb9bc; border:1px solid #4b3a3e; }
 </style>
@@ -84,7 +81,6 @@
         <output id="count">7</output>
         <button type="button" id="plus" aria-label="More wines">+</button>
       </div>
-      <span class="help" style="margin:0">First wine × <span id="mFirst"></span>, last × <span id="mLast"></span>, evenly spaced in between.</span>
     </div>
     <details>
       <summary>Change the multipliers</summary>
@@ -104,23 +100,12 @@
       <thead><tr><th>#</th><th>Smell</th><th>Color</th><th>Taste</th><th>Body</th><th>Total</th></tr></thead>
       <tbody id="scoreBody"></tbody>
     </table>
-    <p class="help">Total = Smell + Color + Taste + Body (4–20), then × the wine's multiplier. See the scoring guide below.</p>
+    <p class="help">Total = Smell + Color + Taste + Body (4–20), then × the wine's multiplier.</p>
   </section>
 
   <section>
     <h2>3 · Winner</h2>
     <div id="results"></div>
-  </section>
-
-  <section class="guide">
-    <h2>ⓘ Scoring guide</h2>
-    <ol>
-      <li><b>1</b> Uh, No!</li>
-      <li><b>2</b> Meh</li>
-      <li><b>3</b> Pretty Good</li>
-      <li><b>4</b> Perfect</li>
-      <li><b>5</b> Give me the Bottle</li>
-    </ol>
   </section>
 
   <p class="how"><b>How the math works:</b> with <span id="howN"></span> wines, wine #1's total is multiplied by
@@ -136,6 +121,7 @@
 (() => {
   const DEFAULT_FIRST = 0.75, DEFAULT_LAST = 1.25;
   const CATS = ['smell', 'color', 'taste', 'body'];
+  const LABELS = { 1: 'Uh, No!', 2: 'Meh', 3: 'Pretty Good', 4: 'Perfect', 5: 'Give me the Bottle' };
   const KEY = 'wine-tasting-v2';
   const $ = id => document.getElementById(id);
 
@@ -158,7 +144,6 @@
   function renderSetup() {
     $('count').textContent = s.count;
     $('first').value = s.first; $('last').value = s.last;
-    $('mFirst').textContent = s.first; $('mLast').textContent = s.last;
     $('howN').textContent = s.count; $('howFirst').textContent = s.first; $('howLast').textContent = s.last;
     $('howStep').textContent = s.count > 1 ? fmt((s.last - s.first) / (s.count - 1), 3) : '—';
   }
@@ -206,9 +191,17 @@
       const tr = document.createElement('tr');
       tr.innerHTML = `<td class="wnum">${i + 1}</td>` +
         CATS.map(c => `<td><select data-c="${c}" class="${w[c] ? 'set' : ''}" aria-label="Wine ${i + 1} ${c}">
-          <option value=""></option>${[1,2,3,4,5].map(v => `<option${w[c] === v ? ' selected' : ''}>${v}</option>`).join('')}
+          <option value=""></option>${[1,2,3,4,5].map(v => `<option value="${v}"${w[c] === v ? ' selected' : ''}>${v}</option>`).join('')}
         </select></td>`).join('') +
         `<td class="tot">${totalCell(t, i)}</td>`;
+      tr.querySelectorAll('select').forEach(sel => {
+        // Show "4 – Perfect" while the list is open, just "4" in the box once picked.
+        const full = on => [...sel.options].forEach(o => { if (o.value) o.text = on ? `${o.value} – ${LABELS[o.value]}` : o.value; });
+        sel.addEventListener('mousedown', () => full(true));
+        sel.addEventListener('focus', () => full(true));
+        sel.addEventListener('blur', () => full(false));
+        sel.addEventListener('change', () => { full(false); sel.blur(); });
+      });
       tr.querySelectorAll('select').forEach(sel => sel.onchange = () => {
         const cur = t.scores[i] || (t.scores[i] = {});
         if (sel.value) cur[sel.dataset.c] = +sel.value; else delete cur[sel.dataset.c];
